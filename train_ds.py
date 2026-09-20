@@ -36,8 +36,8 @@ def parse_args(args):
     parser = argparse.ArgumentParser(description="LISA Model Training")
     parser.add_argument("--local_rank", default=0, type=int, help="node rank")
     parser.add_argument(
-        "--version", default="checkone/ROSALIA-7B-v1"
-    ) # xinlai/LISA-7B-v1, xinlai/LISA-13B-llama2-v1, "liuhaotian/llava-llama-2-13b-chat-lightning-preview"
+        "--version", default="xinlai/LISA-7B-v1"
+    )
     parser.add_argument(
         "--precision",
         default="bf16",
@@ -165,6 +165,7 @@ def main(args):
     vision_tower.to(dtype=torch_dtype, device=args.local_rank)
     if not args.test:
         model.get_model().initialize_lisa_modules(model.get_model().config)
+        model.get_model().visual_model.to(dtype=torch_dtype, device=args.local_rank)
 
     for p in vision_tower.parameters():
         p.requires_grad = False
