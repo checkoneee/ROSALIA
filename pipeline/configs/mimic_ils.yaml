@@ -1,0 +1,129 @@
+# MIMIC-ILS lesion mask generation pipeline.
+# Values below reproduce the released MIMIC-ILS (MIMIC-CXR-Ext-ILS v1.0.0) masks.
+
+paths:
+  # All stage outputs go under work_dir (fixed sub-folder layout, see mils/common.py).
+  work_dir: ./outputs
+  # MIMIC-CXR (DICOM) v2.0.0: the folder containing p10/ ... p19/
+  mimic_cxr_dicom_root: /path/to/physionet.org/files/mimic-cxr/2.0.0/files
+  # Free-text reports: folder containing p10/ ... p19/ with s<study_id>.txt (from mimic-cxr-reports.zip)
+  mimic_cxr_reports_root: /path/to/mimic-cxr-reports/files
+  # mimic-cxr-2.0.0-metadata.csv.gz (from MIMIC-CXR-JPG)
+  mimic_cxr_metadata_csv: /path/to/mimic-cxr-2.0.0-metadata.csv.gz
+  # Optional: CXReasonBench image-quality labels (inclusion/window/abdomial_xray/mask_number .csv).
+  # Set to null to skip that filter.
+  cxreasonbench_dir: null
+  # Optional: MS-CXR MS_CXR_Local_Alignment_v1.1.0.csv. Its images were held out of MIMIC-ILS
+  # (reports whose chosen image is in MS-CXR are dropped). Set to null to keep them.
+  ms_cxr_csv: null
+  # Third-party code (cloned by scripts/setup_third_party.sh)
+  chexmask_repo: ./third_party/CheXmask-Database
+  yolo_repo: ./third_party/yolov5-v4.0
+
+data:
+  view_positions: [PA, AP]
+
+# ---------------------------------------------------------------- stage 0
+sectioning:
+  num_workers: 16
+
+# ---------------------------------------------------------------- stage 1
+structuring:
+  # Sub-steps run in this order; each uses its own model.
+  steps: [report_preprocessing, info_extraction, loc_split, loc_map_1, loc_map_2, final]
+  step_models:
+    report_preprocessing: mistralai/Mistral-Small-3.1-24B-Instruct-2503
+    info_extraction: mistralai/Mistral-Small-3.1-24B-Instruct-2503
+    loc_split: google/medgemma-27b-text-it
+    loc_map_1: google/medgemma-27b-text-it
+    loc_map_2: google/medgemma-27b-text-it
+  vllm:
+    tensor_parallel_size: 4
+    gpu_memory_utilization: 0.85
+    max_model_len: 8192
+  sampling:
+    temperature: 0.15
+    top_p: 0.95
+    max_tokens: 512
+
+# ---------------------------------------------------------------- stage 2
+vision:
+  png:
+    size: 1024
+    num_workers: 16
+  chexmask:
+    weights: ./third_party/CheXmask-Database/HybridGNet/weights/bestMSE.pt
+  radedit:
+    prompt: No acute cardiopulmonary process
+    image_size: 512
+    guidance_weight: 7.5
+    num_inference_steps: 200
+    skip_ratio: 0.3
+    batch_size: 40
+    seed: null            # null = no fixed seed, as for the released data. An int makes a run repeatable
+                          # for the same batch_size (images in one batch share a noise draw).
+  cxas:
+    model_name: UNet_ResNet50_default
+    # cxas 0.0.17 looks for <weights_root>/.cxas/weights/<model_name>.pth (filled by scripts/setup_third_party.sh)
+    weights_root: ./third_party/cxas
+    batch_size: 48
+  yolo:
+    weights: ./third_party/weights/best_fold_0_mAP_0.383_0.184.pt
+    img_size: 640
+    conf_thres: 0.01
+    iou_thres: 0.25
+
+# ---------------------------------------------------------------- stage 3
+image_filter:
+  # CheXmask vs CXAS agreement (normalised by image width/height)
+  max_heart_bottom_diff: 0.1        # diff_h_vertical <= this
+  max_lung_edge_diff: 0.05          # |diff_rl_leftmost|, |diff_ll_rightmost| <= this
+  num_workers: 16
+
+# ---------------------------------------------------------------- stage 4
+grounding:
+  # Findings that get a mask: LLM finding name (the "<name>" in "<idx>_<name>") -> MIMIC-ILS class.
+  finding_classes:
+    atelectasis: atelectasis
+    pneumonia: pneumonia
+    pleural effusion: effusion
+    pleural effusions: effusion
+    effusion: effusion
+    effusions: effusion
+    opacity: opacity
+    opacities: opacity
+    opacification: opacity
+    opacifications: opacity
+    consolidation: consolidation
+    consolidations: consolidation
+    edema: edema
+    pulmonary edema: edema
+    cardiomegaly: cardiomegaly
+    enlargement: cardiomegaly
+  # Which non-empty masks are released (mils/grounding/selection.py):
+  #  - opacity/consolidation explained by another grounded finding of the report is dropped
+  #    ("(2) right basal opacity, (3) likely pneumonia": inferenced_entity == other finding's
+  #    name and inferenced_entity_sent_idx == its sent_idx),
+  #  - the location must be expressible as lung zones; non-definitive effusions are dropped,
+  #  - one mask per (class, lung zones) per report.
+  selection:
+    enabled: true                   # false = keep every non-empty mask
+    redundancy_extra_findings: [congestion, pulmonary congestion, pulmonary vascular congestion]
+  # RadEdit difference map
+  diff_threshold: 0.1
+  diff_threshold_edema: 0.01
+  denoise: true                     # 5x5 erosion + 10x10 dilation after thresholding
+  # YOLO boxes (VinDr classes 0,3,9,12 = aortic enlargement, cardiomegaly, other lesion, pneumothorax are ignored)
+  yolo_load_conf: 0.01
+  yolo_excluded_classes: [0, 3, 9, 12]
+  yolo_conf: 0.2
+  yolo_conf_edema: 0.01
+  bbox_region_overlap: 0.25         # fraction of the box inside the report region
+  bbox_diff_coverage: 0.2           # fraction of the box covered by the thresholded diff map
+  bbox_right_lung_coverage: 0.1     # fraction of the right lung covered by the box
+  bbox_left_lung_coverage: 0.1
+  # Intensity-based region growing
+  grow_lower_sigma: 1.0
+  grow_upper_sigma: 2.0
+  keep_main_cluster: true
+  num_workers: 16

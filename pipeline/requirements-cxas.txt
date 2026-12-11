@@ -1,0 +1,14 @@
+# Install with --no-deps after requirements.txt:
+#   pip install --no-deps -r requirements-cxas.txt
+# cxas needs pydicom-seg, which pins jsonschema<4, while vLLM (mistral_common) needs
+# jsonschema>=4.21. pip cannot resolve both; pydicom-seg is only used by CXAS's DICOM-SEG
+# export, which this pipeline does not use, and works with the newer jsonschema.
+cxas==0.0.17
+pydicom-seg==0.4.1
+colorcet==3.1.0
+Cython==3.1.1
+pycocotools==2.0.10
+scikit-learn==1.7.0
+SimpleITK==2.5.0
+joblib==1.5.1
+threadpoolctl==3.6.0

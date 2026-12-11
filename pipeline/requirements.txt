@@ -1,0 +1,23 @@
+# Versions used to build MIMIC-ILS (Python 3.10, CUDA 12.x)
+torch==2.7.0
+torchvision==0.22.0
+numpy==1.26.4
+scipy==1.15.3
+scikit-image==0.25.2
+opencv-python==4.11.0.86
+pillow==11.2.1
+pandas==2.2.3
+pyyaml==6.0.2
+tqdm==4.67.1
+pydicom==2.0.0
+# stage 1 (LLM)
+vllm==0.9.1
+transformers==4.52.4
+mistral_common==1.6.2
+# stage 2 (RadEdit, CheXmask/HybridGNet); CXAS is in requirements-cxas.txt
+diffusers==0.34.0
+torch_geometric==2.3.1
+# needed by the yolov5 v4.0 utilities
+matplotlib==3.10.3
+seaborn==0.13.2
+gdown==5.2.0
