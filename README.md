@@ -25,7 +25,7 @@ To address these limitations, we introduce an automated pipeline to generate **M
 By interpreting simple, user-friendly instructions instead of relying on complex expert-level prompts, our model can accurately segment diverse thoracic lesions and provide textual explanations, offering a highly accessible and practical approach to medical image analysis.
 
 ## 📰 ️News
-- [Dec 2026] 🧩 The **MIMIC-ILS mask generation pipeline** is released in [`pipeline/`](pipeline/), so you can reproduce or extend the dataset from MIMIC-CXR.
+- [Dec 2026] 🧩 The **MIMIC-ILS mask generation pipeline** is released in [`pipeline/`](pipeline/).
 - [Mar 2026] 🗄️ Our dataset **MIMIC-ILS** is now officially available on [PhysioNet](https://physionet.org/content/mimic-cxr-ext-ils/1.0.0/)!
 - [Feb 2026] 🎉 Our paper has been accepted to **CVPR 2026**!
 - [Nov 2025] 📜 Preprint is available on [arXiv](https://arxiv.org/abs/2511.15186).
