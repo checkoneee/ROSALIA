@@ -40,8 +40,6 @@ Since our dataset is derived from MIMIC-CXR, users must meet the same credential
 2. Complete the required **CITI Data or Specimens Only Research** training.
 3. Sign the Data Use Agreement (DUA) for the project.
 
-> **🧩 Generating masks yourself:** The full lesion mask generation pipeline used to build MIMIC-ILS (report structuring with LLMs, vision models, filtering and grounding) is in [`pipeline/`](pipeline/README.md).
-
 > **💡 Download Tip:** We recommend using the **AWS CLI** command provided at the bottom of the PhysioNet project page to download the dataset. Downloading via `wget` can be very slow and prone to hanging due to the large number of files, as `wget` attempts to create all directory folders before downloading the actual image files. The AWS CLI offers significantly faster and more reliable downloads.
 
 ## 🤖 Model
