@@ -25,6 +25,7 @@ To address these limitations, we introduce an automated pipeline to generate **M
 By interpreting simple, user-friendly instructions instead of relying on complex expert-level prompts, our model can accurately segment diverse thoracic lesions and provide textual explanations, offering a highly accessible and practical approach to medical image analysis.
 
 ## 📰 ️News
+- [Dec 2026] 🧩 The **MIMIC-ILS mask generation pipeline** is released in [`pipeline/`](pipeline/), so you can reproduce or extend the dataset from MIMIC-CXR.
 - [Mar 2026] 🗄️ Our dataset **MIMIC-ILS** is now officially available on [PhysioNet](https://physionet.org/content/mimic-cxr-ext-ils/1.0.0/)!
 - [Feb 2026] 🎉 Our paper has been accepted to **CVPR 2026**!
 - [Nov 2025] 📜 Preprint is available on [arXiv](https://arxiv.org/abs/2511.15186).
@@ -38,6 +39,8 @@ Since our dataset is derived from MIMIC-CXR, users must meet the same credential
 1. Be a credentialed user on PhysioNet.
 2. Complete the required **CITI Data or Specimens Only Research** training.
 3. Sign the Data Use Agreement (DUA) for the project.
+
+> **🧩 Generating masks yourself:** The full lesion mask generation pipeline used to build MIMIC-ILS (report structuring with LLMs, vision models, filtering and grounding) is in [`pipeline/`](pipeline/README.md).
 
 > **💡 Download Tip:** We recommend using the **AWS CLI** command provided at the bottom of the PhysioNet project page to download the dataset. Downloading via `wget` can be very slow and prone to hanging due to the large number of files, as `wget` attempts to create all directory folders before downloading the actual image files. The AWS CLI offers significantly faster and more reliable downloads.
 
